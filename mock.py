@@ -1,5 +1,7 @@
+import json
+
 from schemas import EmailCreate, TriageResult,EmailResponse,FailedEmail,PullBatchResponse
-from datetime import datetime
+from datetime import datetime,timezone, UTC
 from pydantic import ValidationError
 
 def mock_triage(email:EmailCreate)->TriageResult:
@@ -83,18 +85,30 @@ def main():
         "body": "This entry should also fail EmailCreate validation.",
     },
 ]
-    sample = MOCK_EMAILS[6]
-    try:
-        email = EmailCreate(**sample)
-    except ValidationError as e:
-        print(e)
+    failed_lst:list[FailedEmail] = []
+    saved_lst:list[EmailResponse] = []
+    for sample in MOCK_EMAILS:
+        
+        try:
+            email = EmailCreate(**sample)
+            triaged:TriageResult = mock_triage(email)
+            email_response = EmailResponse(sender=email.sender,subject=email.subject,body=email.body,id=len(saved_lst)+1,
+                                        created_at=datetime.now(UTC),triage=triaged
+                                        )
+            saved_lst.append(email_response)
+            
+        except ValidationError as e:
+            error_msg = "; ".join(f"{err['loc'][0]}: {err['msg']}" if err["loc"] else err["msg"]for err in e.errors())
+            failed = FailedEmail(error_message=error_msg)
+            failed_lst.append(failed)
 
-    # traiged:TriageResult = mock_triage(email)
+    batch_response = PullBatchResponse(saved=saved_lst,failed=failed_lst)
 
-    # email_response = EmailResponse(sender=email.sender,subject=email.subject,
-    #                                body=email.body,id=1,created_at=datetime.now(),
-    #                                triage=traiged)
-   # print(email_response.model_dump_json(indent=2))
+    
+
+
+        
+            
 
 if __name__=='__main__':
     main()
