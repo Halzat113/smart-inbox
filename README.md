@@ -117,3 +117,7 @@ Accepts a JSON array of email objects, validates and deduplicates each entry, ru
 - [x] `v0`: FastAPI + SQLite backend prototype with batch pull, deduplication, and mock triage
 - [ ] `v0.5`: Frontend web interface for viewing, filtering, and managing triaged emails
 - [ ] `v1.0`: Live email provider integration (IMAP / Gmail API) and LLM-powered triage
+
+
+## Author
+Halzat Halik
