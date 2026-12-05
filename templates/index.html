@@ -1,0 +1,38 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Smart Inbox (v0)</title>
+  <link rel="stylesheet" href="/static/style.css" />
+</head>
+<body>
+  <header class="topbar">
+    <h1>Smart Inbox <span class="badge">v0</span></h1>
+    <div class="actions">
+      <button id="pull-btn">Pull Dummy Emails</button>
+      <button id="pull-invalid-btn">Test Invalid Item</button>
+      <button id="refresh-btn">Refresh Inbox</button>
+    </div>
+  </header>
+
+  <p id="status" class="status"></p>
+
+  <section id="failed-panel" class="failed-panel hidden">
+    <div class="failed-header">
+      <strong id="failed-title">Failed Emails</strong>
+      <button id="dismiss-failed-btn" class="btn-small">Dismiss</button>
+    </div>
+    <ul id="failed-list" class="failed-list"></ul>
+  </section>
+
+  <main class="layout">
+    <section id="email-list" class="email-list"></section>
+    <section id="email-detail" class="email-detail">
+      <p class="muted">Select an email to inspect its summary and body.</p>
+    </section>
+  </main>
+
+  <script src="/static/app.js"></script>
+</body>
+</html>

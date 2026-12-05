@@ -17,7 +17,7 @@ def mock_triage(email:EmailCreate)->TriageResult:
         priority_score = 5
         summery = f'Urgent: \"{email.subject}\"'
         needs_reply = True
-    elif 'newsletter' in lower_text or 'unsubscribe' in lower_text:
+    elif 'newsletter' in lower_text or 'unsubscribe' in lower_text:        
         caterogy = 'newsletter'
         priority_score=1
         summery = f'Newsletter: {email.subject}'

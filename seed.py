@@ -26,6 +26,3 @@ def seed_data():
     db.add(dummy)
     db.commit()
     print('database seeded')
-
-if __name__=='__main__':
-    seed_data()
