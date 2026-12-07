@@ -1,4 +1,4 @@
-from fastapi import FastAPI,Depends,status,Request,Body
+from fastapi import FastAPI,Depends,status,Request,Body,Query
 from fastapi.responses import HTMLResponse
 from fastapi.staticfiles import StaticFiles
 from fastapi.templating import Jinja2Templates
@@ -26,10 +26,25 @@ def home(request:Request):
 
 
 @app.get('/api/mails',response_model=list[EmailResponse])
-def get_mails(db:Annotated[Session,Depends(get_db)]):
-    result = db.execute(select(EmailRecord))
-    emials = result.scalars().all()
-    return emials
+def get_mails(db:Annotated[Session,Depends(get_db)],
+              category:str|None=Query(default=None),
+              needs_reply:bool|None=Query(default=None),
+              min_poriority:int|None=Query(default=None,ge=1,le=5),
+             ):
+    stmt = select(EmailRecord)
+    if category:
+        stmt=stmt.where(EmailRecord.category==category.lower())
+    if needs_reply is not None:
+        stmt=stmt.where(EmailRecord.needs_reply==needs_reply)
+    if min_poriority is not None:
+        stmt=stmt.where(EmailRecord.priority_score>=min_poriority)   
+
+    stmt.order_by(EmailRecord.id.desc())
+    result = db.execute(stmt)
+    emails = result.scalars().all()
+    return emails
+
+
 
 
 @app.post('/api/pull',

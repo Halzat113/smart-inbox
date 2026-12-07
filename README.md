@@ -32,11 +32,12 @@ A lean, local-first email ingestion and triage API built with **FastAPI**, **SQL
 
 ```text
 smart-inbox/
-├── main.py            # FastAPI application, UI route, and API endpoints (/api/mails, /api/pull)
+├── app.py            # FastAPI application, UI route, and API endpoints (/api/mails, /api/pull)
 ├── models.py          # SQLAlchemy ORM models (EmailRecord)
 ├── schemas.py         # Pydantic v2 request/response and triage validation schemas
 ├── db.py              # SQLite engine, session factory, and dependency injection
 ├── seed.py            # Python script to generate and insert dummy emails for local testing
+├── dummy.emails.py    # List of dictionaries that pulls as email payload for local testing(not in the database until it is pulled)
 ├── templates/
 │   └── index.html     # Basic Jinja2 HTML layout for the v0 inbox UI
 ├── static/
@@ -136,3 +137,4 @@ Accepts a JSON array of email objects, validates and deduplicates each entry, ru
 ### What Changed
 * **Updated stack & structure:** Added `jinja2` to `pip install`, included `templates/` and `static/` in the project tree, and added the `[http://127.0.0.1:8000/](http://127.0.0.1:8000/)` link alongside Swagger `/docs`.
 * **Updated Roadmap & Credits:** Marked `v0` (including the basic web UI) complete and added an **Author & Credits** section crediting **AI Gemini** for the frontend and JavaScript (`static/app.js`) snippets.
+* **Updated UI(Polishing) & API endpoint** added color css features on front-end. GET `/api/mails` now has query param options to filter based on categoty,priority,needs_reply. **NOTE**: filtering/managing is now only available on the API back-end.
