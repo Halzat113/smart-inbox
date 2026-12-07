@@ -7,12 +7,13 @@
   <link rel="stylesheet" href="/static/style.css" />
 </head>
 <body>
-  <header class="topbar">
-    <h1>Smart Inbox <span class="badge">v0</span></h1>
-    <div class="actions">
-      <button id="pull-btn">Pull Dummy Emails</button>
-      <button id="pull-invalid-btn">Test Invalid Item</button>
-      <button id="refresh-btn">Refresh Inbox</button>
+  <div class="container">
+    <header class="topbar">
+      <h1>Smart Inbox <span class="badge">v0</span></h1>
+      <div class="actions">
+        <button id="pull-btn">Pull Dummy Emails</button>
+        <button id="pull-invalid-btn">Test Invalid Item</button>
+        <button id="refresh-btn">Refresh Inbox</button>
     </div>
   </header>
 
@@ -30,8 +31,9 @@
     <section id="email-list" class="email-list"></section>
     <section id="email-detail" class="email-detail">
       <p class="muted">Select an email to inspect its summary and body.</p>
-    </section>
-  </main>
+     </section>
+    </main>
+  </div>
 
   <script src="/static/app.js"></script>
 </body>

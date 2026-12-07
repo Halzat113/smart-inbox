@@ -10,6 +10,9 @@ const pullInvalidBtn = document.getElementById("pull-invalid-btn");
 const refreshBtn = document.getElementById("refresh-btn");
 const dismissFailedBtn = document.getElementById("dismiss-failed-btn");
 
+let currentEmails = [];
+let selectedId = null;
+
 function renderFailed(failedItems) {
   if (!failedItems || failedItems.length === 0) {
     failedPanelEl.classList.add("hidden");
@@ -35,14 +38,38 @@ function renderFailed(failedItems) {
   failedPanelEl.classList.remove("hidden");
 }
 
+// async function refreshInbox() {
+//   statusEl.textContent = "Loading inbox...";
+//   try {
+//     const res = await fetch("/api/mails");
+//     if (!res.ok) throw new Error(`GET /api/mails failed (${res.status})`);
+//     const emails = await res.json();
+//     renderList(emails);
+//     statusEl.textContent = `Loaded ${emails.length} email(s).`;
+//   } catch (err) {
+//     statusEl.textContent = err.message;
+//   }
+// }
 async function refreshInbox() {
   statusEl.textContent = "Loading inbox...";
   try {
     const res = await fetch("/api/mails");
     if (!res.ok) throw new Error(`GET /api/mails failed (${res.status})`);
-    const emails = await res.json();
-    renderList(emails);
-    statusEl.textContent = `Loaded ${emails.length} email(s).`;
+    currentEmails = await res.json();
+
+    if (currentEmails.length > 0 && !currentEmails.some((e) => e.id === selectedId)) {
+      selectedId = currentEmails[0].id;
+    }
+
+    renderList(currentEmails);
+    const selectedEmail = currentEmails.find((e) => e.id === selectedId);
+    if (selectedEmail) {
+      renderDetail(selectedEmail);
+    } else {
+      emailDetailEl.innerHTML = `<p class="muted">Select an email to inspect its summary and body.</p>`;
+    }
+
+    statusEl.textContent = `Loaded ${currentEmails.length} email(s).`;
   } catch (err) {
     statusEl.textContent = err.message;
   }
@@ -50,6 +77,7 @@ async function refreshInbox() {
 
 async function pullBatch(payload=null) {
   statusEl.textContent = "Pulling emails...";
+  pullBtn.disabled = true;
   try {
     const fetchOptions = {method: "POST"};
     if (payload!==null){
@@ -65,6 +93,8 @@ async function pullBatch(payload=null) {
     statusEl.textContent = `Pull complete — Newly saved: ${result.saved.length}, Failed: ${result.failed.length}`;
   } catch (err) {
     statusEl.textContent = err.message;
+  } finally {
+    pullBtn.disabled = false;
   }
 }
 
@@ -76,31 +106,45 @@ function renderList(emails) {
 
   emailListEl.innerHTML = "";
   emails.forEach((email) => {
+    const category = (email.category || "general").toLowerCase();
     const card = document.createElement("div");
-    card.className = "email-card";
+    card.className = "email-card" + (email.id === selectedId ? " active" : "");
     card.innerHTML = `
       <div class="meta">
-        <span>${email.category}</span>
-        <span>P${email.priority_score}</span>
-        ${email.needs_reply ? "<span>• Reply needed</span>" : ""}
+        <span class="cat-pill cat-${category}">${category}</span>
+        <span class="priority-text">P${email.priority_score}</span>
+        ${email.needs_reply ? `<span class="reply-text">&bull; Reply needed</span>` : ""}
       </div>
-      <strong>${email.subject}</strong>
-      <div class="muted">${email.sender}</div>
-      <p>${email.summary}</p>
+      <strong class="card-subject">${email.subject}</strong>
+      <div class="card-sender">${email.sender}</div>
+      <p class="card-summary">${email.summary}</p>
     `;
-    card.addEventListener("click", () => renderDetail(email));
+    card.addEventListener("click", () => {
+      selectedId = email.id;
+      renderList(currentEmails);
+      renderDetail(email);
+    });
+
     emailListEl.appendChild(card);
   });
 }
 
 function renderDetail(email) {
   emailDetailEl.innerHTML = `
-    <h2>${email.subject}</h2>
-    <p class="muted">From: ${email.sender} | source_id: ${email.source_id}</p>
-    <p><strong>Summary:</strong> ${email.summary}</p>
-    <p><strong>Category:</strong> ${email.category} | <strong>Priority:</strong> ${email.priority_score}/5 | <strong>Needs Reply:</strong> ${email.needs_reply ? "Yes" : "No"}</p>
-    <hr />
-    <pre style="white-space: pre-wrap; font-family: inherit;">${email.body}</pre>
+    <div class="detail-header">
+      <h2>${email.subject}</h2>
+      <span class="source-pill">${email.source_id}</span>
+    </div> 
+    <p class="detail-from">From: ${email.sender}</p>
+    <div class="triage-box">
+      <p><strong>Summary:</strong> ${email.summary}</p>
+      <div class="triage-meta">
+        Category: <strong>${email.category}</strong> &nbsp;|&nbsp;
+        Priority: <strong>${email.priority_score}/5</strong> &nbsp;|&nbsp;
+        Needs Reply: <strong>${email.needs_reply ? "Yes" : "No"}</strong>
+      </div>
+    </div> 
+    <pre class="detail-body">${email.body}</pre>
   `;
 }
 
