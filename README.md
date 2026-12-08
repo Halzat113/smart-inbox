@@ -129,7 +129,7 @@ Accepts a JSON array of email objects, validates and deduplicates each entry, ru
 
 - [x] `v0`: FastAPI + SQLite backend prototype with batch pull, deduplication, and mock triage, and a basic web UI
 - [x] Query-parameter filtering on GET /api/mails connected to the frontend filter bar and app.js
-- [ ] `v0.5`: Persistent triage/management actions (e.g., updating needs_reply or priority in SQLite) and further UI polish
+- [ ] `v0.5`: Persistent triage/management actions (e.g., updating needs_reply or priority in SQLite) and further UI polish(PATCH is finished for back-end  API, front end is **In Progress**)
 - [ ] `v1.0`: Live email provider integration (IMAP / Gmail API) and LLM-powered triage
 
 

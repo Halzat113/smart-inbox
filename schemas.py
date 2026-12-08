@@ -78,6 +78,10 @@ class PullBatchResponse(BaseModel):
     saved: list[EmailResponse]=[]
     failed: list[FailedEmail]=[]
 
+class EmailUpdate(BaseModel):
+    priority_score: int | None = Field(default=None, ge=1, le=5)
+    needs_reply: bool | None = None 
+
 def generate_fallback_source_id(sender: str, subject: str, body: str) -> str:
         payload = "|".join([
         sender.strip().lower(),

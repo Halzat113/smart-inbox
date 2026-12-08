@@ -1,10 +1,10 @@
-from fastapi import FastAPI,Depends,status,Request,Body,Query
+from fastapi import FastAPI,Depends,status,Request,Body,Query,HTTPException
 from fastapi.responses import HTMLResponse
 from fastapi.staticfiles import StaticFiles
 from fastapi.templating import Jinja2Templates
 from database import engine,Base,get_db
 from models import EmailRecord
-from schemas import EmailResponse,TriageResult,PullBatchResponse,EmailCreate,FailedEmail
+from schemas import EmailResponse,TriageResult,PullBatchResponse,EmailCreate,FailedEmail,EmailUpdate
 from mock import mock_triage
 from dummy_emails import DUMMY_EMAILS
 from typing import Annotated, Any
@@ -74,3 +74,22 @@ def pull_emails(db:Annotated[Session,Depends(get_db)],email_ins:list[dict[str,An
 
 
     return PullBatchResponse(saved=saved_lst,failed=failed_lst)
+
+@app.patch('/api/mails/{source_id}',response_model=EmailResponse)
+def update_email_partial(source_id:str,post_data:EmailUpdate,db:Annotated[Session,Depends(get_db),]):
+    result = db.execute(select(EmailRecord).where(EmailRecord.source_id==source_id))
+    email = result.scalars().first()
+
+    if not email:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail=f'Email not found with source_id:{source_id}'
+        )
+    update_data = post_data.model_dump(exclude_unset=True)
+
+    for field,value in update_data.items():
+        setattr(email,field,value)
+
+    db.commit()
+    db.refresh(email)
+    return email    
