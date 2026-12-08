@@ -19,7 +19,7 @@ app = FastAPI()
 app.mount('/static',StaticFiles(directory='static'),name='static')
 templates = Jinja2Templates(directory='templates')
 
-@app.get('/',response_class=HTMLResponse)
+@app.get('/',include_in_schema=False)
 def home(request:Request):
     return templates.TemplateResponse(request,'index.html',{'request':request})
 
@@ -29,15 +29,15 @@ def home(request:Request):
 def get_mails(db:Annotated[Session,Depends(get_db)],
               category:str|None=Query(default=None),
               needs_reply:bool|None=Query(default=None),
-              min_poriority:int|None=Query(default=None,ge=1,le=5),
+              min_priority:int|None=Query(default=None,ge=1,le=5),
              ):
     stmt = select(EmailRecord)
     if category:
         stmt=stmt.where(EmailRecord.category==category.lower())
     if needs_reply is not None:
         stmt=stmt.where(EmailRecord.needs_reply==needs_reply)
-    if min_poriority is not None:
-        stmt=stmt.where(EmailRecord.priority_score>=min_poriority)   
+    if min_priority is not None:
+        stmt=stmt.where(EmailRecord.priority_score>=min_priority)   
 
     stmt.order_by(EmailRecord.id.desc())
     result = db.execute(stmt)

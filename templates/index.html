@@ -19,6 +19,40 @@
 
   <p id="status" class="status"></p>
 
+<div class="filter-bar">
+  <div class="filter-group">
+    <label for="category-select">Category:</label>
+    <select id="category-select" name="category" >
+      <option value="" >-- All --</option>
+      <option value="urgent">urgent</option>
+      <option value="billing">billing</option>
+      <option value="work">work</option>
+      <option value="general">general</option>
+      <option value="newsletter">newsletter</option>
+    </select>
+  </div>
+  
+  <div class="filter-group">
+    <label for="priority-select">Min Priority:</label>
+    <select id="priority-select" name="min_priority">
+      <option value="">-- Any --</option>
+      <option value="1">1</option>
+      <option value="2">2</option>
+      <option value="3">3</option>
+      <option value="4">4</option>
+      <option value="5">5</option>
+    </select>
+  </div>
+  
+  <div class="filter-group filter-checkbox"> 
+      <input type="checkbox" id="needs_reply" name="needs_reply" value="yes">
+      <label for="needs_reply">Needs reply</label>
+  </div>   
+    <button type="button" id="clear-filters" class="clear-btn">Clear filter</button>
+</div>  
+  
+  
+
   <section id="failed-panel" class="failed-panel hidden">
     <div class="failed-header">
       <strong id="failed-title">Failed Emails</strong>
@@ -33,7 +67,7 @@
       <p class="muted">Select an email to inspect its summary and body.</p>
      </section>
     </main>
-  </div>
+</div>
 
   <script src="/static/app.js"></script>
 </body>

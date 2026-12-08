@@ -1,20 +1,20 @@
-# Smart Inbox API (`v0` Prototype)
+# Smart Inbox API (`v0` / Early `v0.5`)
 
 A lean, local-first email ingestion and triage API built with **FastAPI**, **SQLAlchemy**, and **SQLite**. Smart Inbox ingests raw email payloads, enforces deterministic deduplication, categorizes and prioritizes messages, and serves structured triage results for an upcoming frontend client.
 
-## Current Status (`v0`)
+## Current Status 
 * **Backend ingestion (`POST /api/pull`):** Accepts an optional list of email payloads and falls back to backend `DUMMY_EMAILS` when no request body is sent. Validates items with Pydantic, deduplicates by `source_id`, runs `mock_triage`, persists valid records to SQLite, and returns structured `saved` and `failed` results.
 * **Inbox retrieval (`GET /api/mails`):** Returns stored emails from SQLite for rendering in the UI or inspecting via API/Swagger.
-* **Simple frontend prototype:** Uses a Jinja2 HTML template (`index.html`), static assets (`static/app.js` and CSS), and `fetch()` calls to trigger pulls, refresh the inbox, inspect email details, and display failed validation items.
-
+* **Frontend web UI (`v0.5` in progress):** Uses a Jinja2 HTML template (`index.html`), static assets (`static/app.js` and CSS), and `fetch()` calls to trigger pulls, `URLSearchParams` to pull/refresh emails, filter by category, minimum priority, and reply status, clear filters, inspect email details, and display failed validation items.
 ---
 
-## Key Features (`v0`)
+## Key Features 
 
-- **Batch Email Ingestion (`POST /api/mails/pull`):** Validates incoming email payloads per item, isolates malformed records into a `failed` list without dropping valid items, and persists valid messages.
+- **Batch Email Ingestion (`POST /api/pull`):** Validates incoming email payloads per item, isolates malformed records into a `failed` list without dropping valid items, and persists valid messages.
 - **Deterministic Deduplication:** Uses explicit `source_id` values or generates a SHA-256 fallback hash (`hash-<digest>`) from normalized `sender`, `subject`, and `body` fields to prevent duplicate records.
 - **Automated Triage & Summarization:** Classifies emails into categories (`urgent`, `billing`, `work`, `general`, `newsletter`), assigns a priority score (`1–5`), flags `needs_reply`, and stores concise summaries directly on the email record.
-- **Inbox Retrieval & Basic UI (`GET /api/mails`):** Serves stored emails paired with structured `TriageResult` metadata to both the API and the `v0` browser client.
+- **Query-Based Inbox Filtering (`GET /api/mails`):** Supports filtering stored emails by `category`, `min_priority` (`1–5`), and `needs_reply` (`true`/`false`), wired directly to the browser filter bar.
+- **Inbox UI & Detail Inspector (`/`):** Two-pane web interface with a styled filter bar, email list cards, detail pane, and failed-item panel.
 
 ---
 
@@ -99,8 +99,11 @@ Once running, open the interactive Swagger UI in your browser:
 ## API Endpoints
 
 ### `GET /api/mails`
-Fetches all stored emails along with their persisted triage classification and summary.
-
+Fetches stored emails along with their persisted triage classification and summary. Supports optional query parameters:
+- `category`: Filter by category (`urgent`, `billing`, `work`, `general`, `newsletter`).
+- `min_priority`: Filter by minimum priority score (`1`–`5`).
+- `needs_reply`: Filter by boolean reply flag (`true` or `false`).
+Example Query:`GET /api/mails?category=urgent&min_priority=4&needs_reply=true`
 ### `POST /api/mails/pull`
 Accepts a JSON array of email objects, validates and deduplicates each entry, runs triage, and returns a `PullBatchResponse` containing `saved` and `failed` items.
 
@@ -125,7 +128,8 @@ Accepts a JSON array of email objects, validates and deduplicates each entry, ru
 ## Roadmap
 
 - [x] `v0`: FastAPI + SQLite backend prototype with batch pull, deduplication, and mock triage, and a basic web UI
-- [ ] `v0.5`: Frontend web interface for viewing, filtering, and managing triaged emails
+- [x] Query-parameter filtering on GET /api/mails connected to the frontend filter bar and app.js
+- [ ] `v0.5`: Persistent triage/management actions (e.g., updating needs_reply or priority in SQLite) and further UI polish
 - [ ] `v1.0`: Live email provider integration (IMAP / Gmail API) and LLM-powered triage
 
 
@@ -134,7 +138,5 @@ Accepts a JSON array of email objects, validates and deduplicates each entry, ru
 - Acknowledgments: Frontend prototype structure and JavaScript snippets `static/app.js` were created with assistance from AI Gemini (Google AI), allowing development to stay focused on the Python backend.
 
 
-### What Changed
-* **Updated stack & structure:** Added `jinja2` to `pip install`, included `templates/` and `static/` in the project tree, and added the `[http://127.0.0.1:8000/](http://127.0.0.1:8000/)` link alongside Swagger `/docs`.
-* **Updated Roadmap & Credits:** Marked `v0` (including the basic web UI) complete and added an **Author & Credits** section crediting **AI Gemini** for the frontend and JavaScript (`static/app.js`) snippets.
-* **Updated UI(Polishing) & API endpoint** added color css features on front-end. GET `/api/mails` now has query param options to filter based on categoty,priority,needs_reply. **NOTE**: filtering/managing is now only available on the API back-end.
+### Key Adjustments Made
+* **Reflected filtering accurately:** Documented `category`, `min_priority`, and `needs_reply` on `GET /api/mails` and noted that filtering is wired through the UI to the backend API—while keeping persistent management/triage updates (`needs_reply` mutations, etc.) in upcoming `v0.5`.

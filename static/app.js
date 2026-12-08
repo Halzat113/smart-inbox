@@ -10,6 +10,11 @@ const pullInvalidBtn = document.getElementById("pull-invalid-btn");
 const refreshBtn = document.getElementById("refresh-btn");
 const dismissFailedBtn = document.getElementById("dismiss-failed-btn");
 
+const categorySelect = document.getElementById("category-select");
+const prioritySelect = document.getElementById("priority-select");
+const needsReplyCheckbox = document.getElementById("needs_reply");
+const clearFiltersBtn = document.getElementById("clear-filters");
+
 let currentEmails = [];
 let selectedId = null;
 
@@ -38,18 +43,6 @@ function renderFailed(failedItems) {
   failedPanelEl.classList.remove("hidden");
 }
 
-// async function refreshInbox() {
-//   statusEl.textContent = "Loading inbox...";
-//   try {
-//     const res = await fetch("/api/mails");
-//     if (!res.ok) throw new Error(`GET /api/mails failed (${res.status})`);
-//     const emails = await res.json();
-//     renderList(emails);
-//     statusEl.textContent = `Loaded ${emails.length} email(s).`;
-//   } catch (err) {
-//     statusEl.textContent = err.message;
-//   }
-// }
 async function refreshInbox() {
   statusEl.textContent = "Loading inbox...";
   try {
@@ -168,3 +161,67 @@ refreshBtn.addEventListener("click", () => {
 dismissFailedBtn.addEventListener("click", () => renderFailed([]));
 
 refreshInbox();
+
+function buildMailsUrl(){
+  const params = new URLSearchParams();
+  if (categorySelect.value){
+    params.set("category",categorySelect.value);
+  }
+
+  if (prioritySelect.value){
+    params.set("min_priority",prioritySelect.value);
+  }
+
+  if (needsReplyCheckbox.checked){
+    params.set("needs_reply","true")
+  }
+
+  const queryString = params.toString();
+  return queryString ? `/api/mails?${queryString}`:'/api/mails';
+}
+
+async function loadMails() {
+  const url = buildMailsUrl();
+  statusEl.textContent = "Loading inbox...";
+
+  try {
+    const response = await fetch(url);
+    if (!response.ok) {
+      throw new Error(`Request failed with status ${response.status}`);
+    }
+
+    currentEmails = await response.json();
+
+    if (currentEmails.length > 0 && !currentEmails.some((e) => e.id === selectedId)) {
+      selectedId = currentEmails[0].id;
+    }
+
+    renderList(currentEmails);
+
+    const selectedEmail = currentEmails.find((e) => e.id === selectedId);
+    if (selectedEmail) {
+      renderDetail(selectedEmail);
+    } else {
+      emailDetailEl.innerHTML = `<p class="muted">Select an email to inspect its summary and body.</p>`;
+    }
+
+    statusEl.textContent = `Loaded ${currentEmails.length} email(s).`;
+  } catch (error) {
+    statusEl.textContent = error.message;
+    console.error("Failed to load mails:", error);
+  }
+}
+
+categorySelect.addEventListener("change", loadMails);
+prioritySelect.addEventListener("change", loadMails);
+needsReplyCheckbox.addEventListener("change", loadMails);
+
+clearFiltersBtn.addEventListener("click", () => {
+  categorySelect.value = "";
+  prioritySelect.value = "";
+  needsReplyCheckbox.checked = false;
+  loadMails();
+});
+
+loadMails();
+
