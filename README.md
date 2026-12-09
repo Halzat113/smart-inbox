@@ -1,4 +1,4 @@
-# Smart Inbox API (`v0` / Early `v0.5`)
+# Smart Inbox API (`v0.5`)
 
 A lean, local-first email ingestion and triage API built with **FastAPI**, **SQLAlchemy**, and **SQLite**. Smart Inbox ingests raw email payloads, enforces deterministic deduplication, categorizes and prioritizes messages, and serves structured triage results for an upcoming frontend client.
 
@@ -129,14 +129,10 @@ Accepts a JSON array of email objects, validates and deduplicates each entry, ru
 
 - [x] `v0`: FastAPI + SQLite backend prototype with batch pull, deduplication, and mock triage, and a basic web UI
 - [x] Query-parameter filtering on GET /api/mails connected to the frontend filter bar and app.js
-- [ ] `v0.5`: Persistent triage/management actions (e.g., updating needs_reply or priority in SQLite) and further UI polish(PATCH is finished for back-end  API, front end is **In Progress**)
+- [x] `v0.5`: Persistent triage/management actions (e.g., updating needs_reply or priority in SQLite) and further UI polish.
 - [ ] `v1.0`: Live email provider integration (IMAP / Gmail API) and LLM-powered triage
 
 
 ## Author & Credits
 - Author: Halzat Halik
 - Acknowledgments: Frontend prototype structure and JavaScript snippets `static/app.js` were created with assistance from AI Gemini (Google AI), allowing development to stay focused on the Python backend.
-
-
-### Key Adjustments Made
-* **Reflected filtering accurately:** Documented `category`, `min_priority`, and `needs_reply` on `GET /api/mails` and noted that filtering is wired through the UI to the backend API—while keeping persistent management/triage updates (`needs_reply` mutations, etc.) in upcoming `v0.5`.

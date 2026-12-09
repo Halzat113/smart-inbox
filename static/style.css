@@ -395,3 +395,7 @@ button#pull-btn:hover:not(:disabled) {
 .clear-btn:active {
   background-color: #e2e8f0;
 }
+
+#toggle-reply-btn{
+  margin-top: 10px;
+}

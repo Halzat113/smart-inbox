@@ -43,31 +43,6 @@ function renderFailed(failedItems) {
   failedPanelEl.classList.remove("hidden");
 }
 
-async function refreshInbox() {
-  statusEl.textContent = "Loading inbox...";
-  try {
-    const res = await fetch("/api/mails");
-    if (!res.ok) throw new Error(`GET /api/mails failed (${res.status})`);
-    currentEmails = await res.json();
-
-    if (currentEmails.length > 0 && !currentEmails.some((e) => e.id === selectedId)) {
-      selectedId = currentEmails[0].id;
-    }
-
-    renderList(currentEmails);
-    const selectedEmail = currentEmails.find((e) => e.id === selectedId);
-    if (selectedEmail) {
-      renderDetail(selectedEmail);
-    } else {
-      emailDetailEl.innerHTML = `<p class="muted">Select an email to inspect its summary and body.</p>`;
-    }
-
-    statusEl.textContent = `Loaded ${currentEmails.length} email(s).`;
-  } catch (err) {
-    statusEl.textContent = err.message;
-  }
-}
-
 async function pullBatch(payload=null) {
   statusEl.textContent = "Pulling emails...";
   pullBtn.disabled = true;
@@ -82,7 +57,7 @@ async function pullBatch(payload=null) {
     const result = await res.json();
 
     renderFailed(result.failed);
-    await refreshInbox();
+    await loadMails();
     statusEl.textContent = `Pull complete — Newly saved: ${result.saved.length}, Failed: ${result.failed.length}`;
   } catch (err) {
     statusEl.textContent = err.message;
@@ -123,6 +98,8 @@ function renderList(emails) {
 }
 
 function renderDetail(email) {
+  const replyButtonLabel = email.needs_reply? "Mark as Replied":"Mark Needs Reply";
+
   emailDetailEl.innerHTML = `
     <div class="detail-header">
       <h2>${email.subject}</h2>
@@ -136,10 +113,52 @@ function renderDetail(email) {
         Priority: <strong>${email.priority_score}/5</strong> &nbsp;|&nbsp;
         Needs Reply: <strong>${email.needs_reply ? "Yes" : "No"}</strong>
       </div>
+      <button id="toggle-reply-btn" type="button">${replyButtonLabel}</button>
     </div> 
     <pre class="detail-body">${email.body}</pre>
   `;
+
+  const toggleReplyBtn = document.getElementById("toggle-reply-btn");
+  toggleReplyBtn.addEventListener("click", ()=> toggleNeedsReply(email));
 }
+
+async function toggleNeedsReply(email) {
+  const toggleReplyBtn = document.getElementById("toggle-reply-btn");
+  const nextNeedsReply = !email.needs_reply;
+
+  if (toggleReplyBtn) {
+    toggleReplyBtn.disabled = true;
+  }
+  statusEl.textContent = "Updating reply status...";
+
+  try {
+    const res = await fetch(`/api/mails/${encodeURIComponent(email.source_id)}`, {
+      method: "PATCH",
+      headers: {
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify({ needs_reply: nextNeedsReply }),
+    });
+
+    if (!res.ok) {
+      throw new Error(`PATCH /api/mails/${email.source_id} failed (${res.status})`);
+    }
+
+    const updated = await res.json();
+    selectedId = updated.id;
+    await loadMails();
+    statusEl.textContent = `Updated reply status for ${updated.source_id}.`;
+  } catch (err) {
+    console.error("Failed to update needs_reply:", err);
+    statusEl.textContent = err.message;
+  } finally {
+    const btnAfterRender = document.getElementById("toggle-reply-btn");
+    if (btnAfterRender) {
+      btnAfterRender.disabled = false;
+    }
+  }
+}
+
 
 pullBtn.addEventListener("click", () => pullBatch());
 
@@ -155,12 +174,11 @@ pullInvalidBtn.addEventListener("click", () => {
 
 refreshBtn.addEventListener("click", () => {
   renderFailed([]);
-  refreshInbox();
+  loadMails();
 });
 
 dismissFailedBtn.addEventListener("click", () => renderFailed([]));
 
-refreshInbox();
 
 function buildMailsUrl(){
   const params = new URLSearchParams();
