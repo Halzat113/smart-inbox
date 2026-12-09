@@ -5,7 +5,7 @@ A lean, local-first email ingestion and triage API built with **FastAPI**, **SQL
 ## Current Status 
 * **Backend ingestion (`POST /api/pull`):** Accepts an optional list of email payloads and falls back to backend `DUMMY_EMAILS` when no request body is sent. Validates items with Pydantic, deduplicates by `source_id`, runs `mock_triage`, persists valid records to SQLite, and returns structured `saved` and `failed` results.
 * **Inbox retrieval (`GET /api/mails`):** Returns stored emails from SQLite for rendering in the UI or inspecting via API/Swagger.
-* **Frontend web UI (`v0.5` in progress):** Uses a Jinja2 HTML template (`index.html`), static assets (`static/app.js` and CSS), and `fetch()` calls to trigger pulls, `URLSearchParams` to pull/refresh emails, filter by category, minimum priority, and reply status, clear filters, inspect email details, and display failed validation items.
+* **Frontend web UI (`v0.5`):** Uses a Jinja2 HTML template (`index.html`), static assets (`static/app.js` and CSS), and `fetch()` calls to trigger pulls, `URLSearchParams` to pull/refresh emails, filter by category, minimum priority, and reply status, clear filters, inspect email details, and display failed validation items.
 ---
 
 ## Key Features 
