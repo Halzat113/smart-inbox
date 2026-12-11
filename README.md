@@ -3,28 +3,31 @@
 A lean, local-first email ingestion and triage API built with **FastAPI**, **SQLAlchemy**, and **SQLite**. Smart Inbox ingests raw email payloads, enforces deterministic deduplication, categorizes and prioritizes messages, and serves structured triage results for an upcoming frontend client.
 
 ## Current Status 
-* **Backend ingestion (`POST /api/pull`):** Accepts an optional list of email payloads and falls back to backend `DUMMY_EMAILS` when no request body is sent. Validates items with Pydantic, deduplicates by `source_id`, runs `mock_triage`, persists valid records to SQLite, and returns structured `saved` and `failed` results.
-* **Inbox retrieval (`GET /api/mails`):** Returns stored emails from SQLite for rendering in the UI or inspecting via API/Swagger.
-* **Frontend web UI (`v0.5`):** Uses a Jinja2 HTML template (`index.html`), static assets (`static/app.js` and CSS), and `fetch()` calls to trigger pulls, `URLSearchParams` to pull/refresh emails, filter by category, minimum priority, and reply status, clear filters, inspect email details, and display failed validation items.
+## Current Status
+- **Batch ingestion (`POST /api/pull`):** Accepts an optional list of email objects or falls back to `DUMMY_EMAILS` when no body is provided. Validates items with Pydantic, skips existing `source_id` entries, runs local LLM triage with `mock_triage` fallback, commits valid records to SQLite, and returns `saved` and `failed` lists.
+- **Inbox retrieval (`GET /api/mails`):** Returns stored emails from SQLite with optional filtering by `category`, `min_priority`, and `needs_reply`.
+- **Reply status updates (`PATCH /api/mails/{source_id}`):** Persists partial updates (such as toggling `needs_reply`) directly in SQLite.
+- **Web UI (`/`):** Two-pane interface (`templates/index.html`, `static/app.js`, `static/style.css`) for pulling batches, filtering messages, inspecting email details, toggling reply status, and viewing failed items.
 ---
 
 ## Key Features 
 
-- **Batch Email Ingestion (`POST /api/pull`):** Validates incoming email payloads per item, isolates malformed records into a `failed` list without dropping valid items, and persists valid messages.
-- **Deterministic Deduplication:** Uses explicit `source_id` values or generates a SHA-256 fallback hash (`hash-<digest>`) from normalized `sender`, `subject`, and `body` fields to prevent duplicate records.
-- **Automated Triage & Summarization:** Classifies emails into categories (`urgent`, `billing`, `work`, `general`, `newsletter`), assigns a priority score (`1–5`), flags `needs_reply`, and stores concise summaries directly on the email record.
-- **Query-Based Inbox Filtering (`GET /api/mails`):** Supports filtering stored emails by `category`, `min_priority` (`1–5`), and `needs_reply` (`true`/`false`), wired directly to the browser filter bar.
-- **Inbox UI & Detail Inspector (`/`):** Two-pane web interface with a styled filter bar, email list cards, detail pane, and failed-item panel.
+- **Per-Item Validation & Error Isolation:** Malformed email items are recorded in `failed` with error details while valid emails in the same batch still save.
+- **Idempotent Ingestion:** Skips emails whose `source_id` already exists in the database.
+- **Structured Triage:** Categorizes emails (`urgent`, `billing`, `work`, `general`, `newsletter`), assigns a priority score (`1`–`5`), sets `needs_reply`, and generates a short summary.
+- **Inbox Filtering & Detail View:** Filter by category, minimum priority, and `needs_reply`, and inspect full email bodies or mark messages as replied/needs reply.
+
+---
 
 ---
 
 ## Tech Stack
 
-- **Framework:** FastAPI
-- **ORM & Database:** SQLAlchemy 2.x + SQLite (`smart_inbox.db`)
-- **Validation & Serialization:** Pydantic v2
-**Frontend Prototype:** Jinja2 templates (`index.html`), vanilla JavaScript (`app.js`), and CSS
-- **Server:** Uvicorn
+- **Backend & API:** FastAPI, Uvicorn
+- **Database & ORM:** SQLite, SQLAlchemy
+- **Validation:** Pydantic v2
+- **Local LLM / Triage:** Ollama (`llama3.1:8b`) with `mock_triage` fallback (`TRIAGE_MODE`)
+- **Frontend:** Jinja2 (`index.html`), vanilla JavaScript (`app.js`), CSS (`style.css`)
 
 ---
 
@@ -37,11 +40,14 @@ smart-inbox/
 ├── schemas.py         # Pydantic v2 request/response and triage validation schemas
 ├── db.py              # SQLite engine, session factory, and dependency injection
 ├── seed.py            # Python script to generate and insert dummy emails for local testing
+├── triage_service.py  # Local LLM triage logic
+├── mock.py            # Mock triage service /Fallback
 ├── dummy.emails.py    # List of dictionaries that pulls as email payload for local testing(not in the database until it is pulled)
 ├── templates/
 │   └── index.html     # Basic Jinja2 HTML layout for the v0 inbox UI
 ├── static/
 │   └── app.js         # Lightweight fetch() client and DOM rendering helpers
+│   └──style.css       # UI styling
 └── smart_inbox.db     # Local SQLite database (auto-created on first run)
 ```
 
@@ -72,25 +78,19 @@ Activate the virtual environment:
 ### 2. Install Dependencies
 
 ```bash
-pip install fastapi uvicorn sqlalchemy pydantic
+pip install fastapi uvicorn sqlalchemy pydantic jinja2
 ```
+(Install your Ollama / OpenAI client package as configured in `triage_service.py`.)
 
-### 3. Seed Dummy Emails (Optional)
-
-Run the Python seed script to populate your local SQLite database with sample dummy emails:
-
-```bash
-python seed.py
-```
-
-### 4. Start the API Server
+### 3. Start Ollama & Run the App
+Make sure Ollama is running locally with llama3.1:8b available (or set TRIAGE_MODE=mock if testing without Ollama), then start the server:
 
 ```bash
 uvicorn main:app --reload
 ```
 
 Once running, open the interactive Swagger UI in your browser:
-- **Web UI(`v0`Prototypr):** [http://127.0.0.1:8000](http://127.0.0.1:8000/)
+- **Web UI(`v0.5`Prototypr):** [http://127.0.0.1:8000](http://127.0.0.1:8000/)
 
 - **Swagger Docs:** [http://127.0.0.1:8000/docs](http://127.0.0.1:8000/docs)
 
@@ -130,6 +130,7 @@ Accepts a JSON array of email objects, validates and deduplicates each entry, ru
 - [x] `v0`: FastAPI + SQLite backend prototype with batch pull, deduplication, and mock triage, and a basic web UI
 - [x] Query-parameter filtering on GET /api/mails connected to the frontend filter bar and app.js
 - [x] `v0.5`: Persistent triage/management actions (e.g., updating needs_reply or priority in SQLite) and further UI polish.
+- [ ] pywebview desktop window wrapper
 - [ ] `v1.0`: Live email provider integration (IMAP / Gmail API) and LLM-powered triage
 
 

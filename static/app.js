@@ -6,7 +6,6 @@ const failedTitleEl = document.getElementById("failed-title");
 const failedListEl = document.getElementById("failed-list");
 
 const pullBtn = document.getElementById("pull-btn");
-const pullInvalidBtn = document.getElementById("pull-invalid-btn");
 const refreshBtn = document.getElementById("refresh-btn");
 const dismissFailedBtn = document.getElementById("dismiss-failed-btn");
 
@@ -66,6 +65,15 @@ async function pullBatch(payload=null) {
   }
 }
 
+function escapeHtml(value) {
+  return String(value ?? "")
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;")
+    .replace(/'/g, "&#39;");
+}
+
 function renderList(emails) {
   if (!emails.length) {
     emailListEl.innerHTML = `<p class="muted">No emails yet. Click "Pull Dummy Emails".</p>`;
@@ -79,13 +87,13 @@ function renderList(emails) {
     card.className = "email-card" + (email.id === selectedId ? " active" : "");
     card.innerHTML = `
       <div class="meta">
-        <span class="cat-pill cat-${category}">${category}</span>
-        <span class="priority-text">P${email.priority_score}</span>
+        <span class="cat-pill cat-${escapeHtml(category)}">${escapeHtml(category)}</span>
+        <span class="priority-text">P${escapeHtml(email.priority_score)}</span>
         ${email.needs_reply ? `<span class="reply-text">&bull; Reply needed</span>` : ""}
       </div>
-      <strong class="card-subject">${email.subject}</strong>
-      <div class="card-sender">${email.sender}</div>
-      <p class="card-summary">${email.summary}</p>
+      <strong class="card-subject">${escapeHtml(email.subject)}</strong>
+      <div class="card-sender">${escapeHtml(email.sender)}</div>
+      <p class="card-summary">${escapeHtml(email.summary)}</p>
     `;
     card.addEventListener("click", () => {
       selectedId = email.id;
@@ -98,28 +106,28 @@ function renderList(emails) {
 }
 
 function renderDetail(email) {
-  const replyButtonLabel = email.needs_reply? "Mark as Replied":"Mark Needs Reply";
+  const replyButtonLabel = email.needs_reply ? "Mark as Replied" : "Mark Needs Reply";
 
   emailDetailEl.innerHTML = `
     <div class="detail-header">
-      <h2>${email.subject}</h2>
-      <span class="source-pill">${email.source_id}</span>
-    </div> 
-    <p class="detail-from">From: ${email.sender}</p>
+      <h2>${escapeHtml(email.subject)}</h2>
+      <span class="source-pill">${escapeHtml(email.source_id)}</span>
+    </div>
+    <p class="detail-from">From: ${escapeHtml(email.sender)}</p>
     <div class="triage-box">
-      <p><strong>Summary:</strong> ${email.summary}</p>
+      <p><strong>Summary:</strong> ${escapeHtml(email.summary)}</p>
       <div class="triage-meta">
-        Category: <strong>${email.category}</strong> &nbsp;|&nbsp;
-        Priority: <strong>${email.priority_score}/5</strong> &nbsp;|&nbsp;
+        Category: <strong>${escapeHtml(email.category)}</strong> &nbsp;|&nbsp;
+        Priority: <strong>${escapeHtml(email.priority_score)}/5</strong> &nbsp;|&nbsp;
         Needs Reply: <strong>${email.needs_reply ? "Yes" : "No"}</strong>
       </div>
-      <button id="toggle-reply-btn" type="button">${replyButtonLabel}</button>
-    </div> 
-    <pre class="detail-body">${email.body}</pre>
+      <button id="toggle-reply-btn" type="button">${escapeHtml(replyButtonLabel)}</button>
+    </div>
+    <pre class="detail-body">${escapeHtml(email.body)}</pre>
   `;
 
   const toggleReplyBtn = document.getElementById("toggle-reply-btn");
-  toggleReplyBtn.addEventListener("click", ()=> toggleNeedsReply(email));
+  toggleReplyBtn.addEventListener("click", () => toggleNeedsReply(email));
 }
 
 async function toggleNeedsReply(email) {
@@ -161,16 +169,6 @@ async function toggleNeedsReply(email) {
 
 
 pullBtn.addEventListener("click", () => pullBatch());
-
-pullInvalidBtn.addEventListener("click", () => {
-  const invalidBatch = [
-    {
-      source_id: "bad-email-999",
-      // Missing required fields (e.g., subject/body) to trigger ValidationError
-    }
-  ];
-  pullBatch(invalidBatch);
-});
 
 refreshBtn.addEventListener("click", () => {
   renderFailed([]);
