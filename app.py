@@ -133,4 +133,4 @@ def run_triage(email:EmailCreate)->TriageResult:
         return triageEmail(email)
     except Exception as e:
         logger.warning("AI triage failed for source_id=%s (%s); using mock fallback.", email.source_id, e)
-        return mock_triage(email) #fallback if ollama sewrvice is down
+        return mock_triage(email) #fallback if ollama server is down
